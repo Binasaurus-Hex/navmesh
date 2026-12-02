@@ -31,3 +31,10 @@ path: [][2]f32 = nav.mesh_smooth_path_nearest(&mesh, start, end, context.allocat
 ```
 ## Notes/Limitations
 - currently obstacles that are defined to create rings will not work properly, i.e you cannot have islands of navigation surface, only one island
+
+# Running the example
+Navigate a command prompt to the directory and `odin run example`.
+A window should open where you can navigate an agent around an obstacle course
+
+<img width="496" height="494" alt="image" src="https://github.com/user-attachments/assets/21c4d16e-d6a5-4ade-8a76-4cacd73f7c1b" />
+
