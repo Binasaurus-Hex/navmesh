@@ -38,6 +38,21 @@ lines_intersect :: proc(a, b: [2][2]f32) -> bool #no_bounds_check {
     return cross(a,b) && cross(b,a)
 }
 
+lines_intersection :: proc(a, b: [2][2]f32) -> (intersection: [2]f32, intersects: bool) {
+    d_a := a.y - a.x
+    d_b := b.y - b.x
+
+    offset := b.x - a.x
+
+    denom := linalg.cross(d_a, d_b)
+
+    t := linalg.cross(offset, d_b) / denom
+    u := linalg.cross(offset, d_a) / denom
+
+    intersects = t > 0 && t < 1 && u > 0 && u < 1
+    intersection = a.x + d_a * t
+    return
+}
 
 // misc maths
 

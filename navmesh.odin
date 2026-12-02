@@ -4,6 +4,7 @@ import "core:mem"
 import "core:math/linalg"
 import "core:slice"
 import pq "core:container/priority_queue"
+import pm "poly_merge"
 
 Mesh :: struct {
     points: [][2]f32,
@@ -23,6 +24,28 @@ Mesh :: struct {
     allocator: mem.Allocator,
 }
 
+mesh_make_from_area_obstacles :: proc(area: Polygon, obstacles: []Polygon, padding: f32, allocator := context.allocator) -> Mesh {
+
+    obstacles := slice.clone(obstacles, context.temp_allocator)
+    for &obstacle in obstacles {
+        obstacle = shrink_merge(obstacle, -padding, context.temp_allocator)
+    }
+    merged := pm.merge_polys_multiple(obstacles, context.temp_allocator)
+
+    all_polys := make([]Polygon, len(merged) + 1, context.temp_allocator)
+    all_polys[0] = area
+    for i in 1..<len(all_polys){
+        all_polys[i] = merged[i - 1]
+    }
+    return mesh_make(all_polys, 8, allocator)
+}
+
+/*
+Make a navmesh
+Polygons define a series of regions in the navmesh.
+CCW winding order donates a walkable reigon
+CW winding order donates an obstacle
+*/
 mesh_make :: proc(polygons: []Polygon, convex_max_edges: int, allocator := context.allocator) -> (mesh: Mesh) {
     mesh.allocator = allocator
 
@@ -125,6 +148,13 @@ mesh_smooth_path_nearest :: proc(mesh: ^Mesh, start, end: [2]f32, allocator := c
     if !end_overlaps do end_convex = get_nearest_polygon(mesh.vertex_convexes, end, exclude)
 
     if start_convex == -1 || end_convex == -1 do return
+
+    if start_convex == end_convex {
+        path = make([][2]f32, 2, allocator)
+        path[0] = start
+        path[1] = end
+        return path, true
+    }
 
     // override the centres for the start and end, so we get a better path
     start_middle := mesh.convex_centres[start_convex]
