@@ -34,7 +34,8 @@ path: [][2]f32 = nav.mesh_smooth_path_nearest(&mesh, start, end, context.allocat
 
 # Running the example
 Navigate a command prompt to the directory and `odin run example`.
-A window should open where you can navigate an agent around an obstacle course
+A window should open where you can navigate an agent around an obstacle course.
 
-<img width="496" height="494" alt="image" src="https://github.com/user-attachments/assets/21c4d16e-d6a5-4ade-8a76-4cacd73f7c1b" />
+<img width="591" height="594" alt="image" src="https://github.com/user-attachments/assets/dd82d27e-9146-410a-a2e5-89a4c4d09fdb" />
+
 
