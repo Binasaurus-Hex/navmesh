@@ -6,8 +6,8 @@ import nav ".."
 import rl "vendor:raylib"
 
 
-WINDOW_WIDTH :: 500
-WINDOW_HEIGHT :: 500
+WINDOW_WIDTH :: 600
+WINDOW_HEIGHT :: 600
 AGENT_RADIUS :: 20
 AGENT_SPEED :: 100
 
@@ -68,6 +68,11 @@ navmesh_draw :: proc(mesh: nav.Mesh, color: rl.Color){
     }
 }
 
+draw_obstacle :: proc(points: [][2]f32, color: rl.Color){
+    draw_polygon(points, rl.ColorBrightness(color, -.5))
+    draw_polygon_outline(points, color)
+}
+
 draw_agent :: proc(position: [2]f32){
     rl.DrawCircleV(position, AGENT_RADIUS, rl.BLACK)
     rl.DrawCircleV(position, AGENT_RADIUS -2, rl.ORANGE)
@@ -84,7 +89,7 @@ main :: proc(){
     // construct the area, obstacles, and navmesh
     size := [2]f32 { WINDOW_WIDTH, WINDOW_HEIGHT }
 
-    BOX_SIZE :: WINDOW_WIDTH - 40
+    BOX_SIZE :: WINDOW_WIDTH - 150
     middle := size / 2
 
     area := make_box(middle, { BOX_SIZE, BOX_SIZE })
@@ -92,17 +97,18 @@ main :: proc(){
     left_obstacle   := make_box(middle - { 100, 0 }, { 100, 100 })
     right_obstacle  := make_box(middle + { 100, 0 }, { 150, 80 })
     top_obstacle := [][2]f32 {
-        { 240, 70 }, { 280, 80 }, { 270, 90 }
+        middle + { 0, -100 }, middle + { 40, -80 }, middle + { 30, -70 }
     }
 
     obstacles := [][][2]f32 {
         left_obstacle, right_obstacle, top_obstacle
     }
-    navmesh := nav.mesh_make_from_area_obstacles(area, obstacles, AGENT_RADIUS + 10)
 
     agent_position: [2]f32 = { 100, 100 }
 
     target_position := agent_position
+
+    padding : f32 = AGENT_RADIUS
 
 
     // raylib init
@@ -113,14 +119,16 @@ main :: proc(){
 
         rl.ClearBackground({})
 
-        draw_polygon(area, rl.DARKBLUE)
+        navmesh := nav.mesh_make_from_area_obstacles(area, obstacles, padding, context.temp_allocator)
+
+        draw_obstacle(area, rl.DARKBLUE)
         for obstacle in obstacles {
-            draw_polygon(obstacle, rl.BLUE)
+            draw_obstacle(obstacle, rl.BLUE)
         }
 
         navmesh_draw(navmesh, rl.ORANGE)
 
-        if rl.IsMouseButtonDown(.LEFT){
+        if rl.IsMouseButtonDown(.RIGHT){
             target_position = rl.GetMousePosition()
         }
 
@@ -138,7 +146,9 @@ main :: proc(){
             }
         }
 
-        rl.DrawText("click to move the agent's target position!", 0, 0, 20, rl.WHITE)
+        rl.DrawText("right click to move the agent's target position!", 10, 10, 18, rl.WHITE)
+
+        rl.GuiSliderBar({ 50, 30, 100, 20 }, "padding", "", &padding, 5, 80)
 
         rl.EndDrawing()
 
