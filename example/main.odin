@@ -146,9 +146,9 @@ main :: proc(){
             }
         }
 
-        rl.DrawText("right click to move the agent's target position!", 10, 10, 18, rl.WHITE)
+        rl.DrawText("right click to move the agent's target position!", 10, 10, 20, rl.WHITE)
 
-        rl.GuiSliderBar({ 50, 30, 100, 20 }, "padding", "", &padding, 5, 80)
+        rl.GuiSliderBar({ 50, 40, 100, 20 }, "padding", "", &padding, 5, 80)
 
         rl.EndDrawing()
 
