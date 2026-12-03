@@ -35,7 +35,7 @@ mesh_make_from_area_obstacles :: proc(area: Polygon, obstacles: []Polygon, paddi
     for i in 1..<len(all_polys){
         all_polys[i] = merged[i - 1]
     }
-    return mesh_make(all_polys, 28, allocator)
+    return mesh_make(all_polys, 8, allocator)
 }
 
 /*
