@@ -63,7 +63,7 @@ navmesh_draw :: proc(mesh: nav.Mesh, color: rl.Color){
 
             rl.DrawTriangle(points.x, points.y, points.z, rl.ColorAlpha(color, .2))
         }
-        points := nav.points_index_to_vertex(convex, mesh.points)
+        points := nav.index_to_vertex_dynamic(convex, mesh.points, context.temp_allocator)
         draw_polygon_outline(points, color)
     }
 }

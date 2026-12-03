@@ -73,7 +73,7 @@ merge_polys_multiple :: proc(polys: [][][2]f32, allocator := context.temp_alloca
 
                     if ba.get(&ignore, i) do continue
 
-                    for b, j in poly {
+                    for _, j in poly {
 
                         if i == previous_poly_index && j == previous_point_index do continue
 

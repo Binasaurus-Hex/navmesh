@@ -12,15 +12,13 @@ Mesh :: struct {
     convexes: [][]int,
     convex_to_triangles: [][]int,
     triangle_to_convex: []int,
-
-    convex_centres: [][2]f32,
     neighbors: [][dynamic]int,
 
     // cached
+    convex_centres: [][2]f32,
     vertex_triangles: []Triangle,
     vertex_convexes: []Polygon,
 
-    exterior_convexes: []int,
     allocator: mem.Allocator,
 }
 
@@ -37,7 +35,7 @@ mesh_make_from_area_obstacles :: proc(area: Polygon, obstacles: []Polygon, paddi
     for i in 1..<len(all_polys){
         all_polys[i] = merged[i - 1]
     }
-    return mesh_make(all_polys, 8, allocator)
+    return mesh_make(all_polys, 28, allocator)
 }
 
 /*
@@ -57,7 +55,7 @@ mesh_make :: proc(polygons: []Polygon, convex_max_edges: int, allocator := conte
     mesh.convexes, mesh.convex_to_triangles = triangles_to_convex_polys(mesh.triangles, mesh.points, convex_max_edges, mesh.allocator)
 
     mesh.triangle_to_convex = make([]int, len(mesh.triangles), mesh.allocator)
-    for convex, i in mesh.convexes {
+    for _, i in mesh.convexes {
         triangles := mesh.convex_to_triangles[i]
         for t in triangles {
             mesh.triangle_to_convex[t] = i
@@ -86,7 +84,7 @@ mesh_make :: proc(polygons: []Polygon, convex_max_edges: int, allocator := conte
     // neigbors
     mesh.neighbors = make([][dynamic]int, len(mesh.convexes), mesh.allocator)
     for &neighbors in mesh.neighbors {
-        neighbors = make([dynamic]int, 0, 8, mesh.allocator)
+        neighbors = make([dynamic]int, 0, convex_max_edges, mesh.allocator)
     }
 
     for convex_a, a in mesh.convexes {
@@ -156,18 +154,7 @@ mesh_smooth_path_nearest :: proc(mesh: ^Mesh, start, end: [2]f32, allocator := c
         return path, true
     }
 
-    // override the centres for the start and end, so we get a better path
-    start_middle := mesh.convex_centres[start_convex]
-    end_middle :=   mesh.convex_centres[end_convex]
-
-    mesh.convex_centres[start_convex] = start
-    mesh.convex_centres[end_convex] = end
-
     index_path := mesh_calculate_path(mesh, start_convex, end_convex, exclude) or_return
-
-    // reset back to what it was
-    mesh.convex_centres[start_convex] = start_middle
-    mesh.convex_centres[end_convex] =   end_middle
 
     path = mesh_string_pull_path(mesh, index_path, start, end)
     return path, true
@@ -207,7 +194,7 @@ mesh_string_pull_path :: proc(mesh: ^Mesh, index_path:[]int, start, end: [2]f32)
         left := edge.x
         right := edge.y
 
-        if tri_area(funnel_apex, funnel_left, left) >= 0.0 {
+        if tri_area(funnel_apex, funnel_left, left) >= 0 {
             if funnel_apex == funnel_left || tri_area(funnel_apex, funnel_right, left) < 0. {
                 funnel_left = left
                 left_index = i
@@ -225,7 +212,7 @@ mesh_string_pull_path :: proc(mesh: ^Mesh, index_path:[]int, start, end: [2]f32)
                 i = apex_index
                 continue
             }
-    }
+        }
 
         if tri_area(funnel_apex, funnel_right, right) <= 0 {
             if funnel_apex == funnel_right || tri_area(funnel_apex, funnel_left, right) > 0. {
@@ -333,16 +320,8 @@ mesh_calculate_path :: proc(mesh: ^Mesh, start, end: int, exclude := []int {}) -
     return reverse_path[:], true
 }
 
-points_index_to_vertex :: proc(indicies: []int, points: [][2]f32, allocator := context.temp_allocator) -> (verticies: [][2]f32) {
-    output := make([][2]f32, len(indicies), allocator)
-    for index, i in indicies {
-        output[i] = points[index]
-    }
-    return output[:]
-}
-
 mesh_overlap_point :: proc(mesh: ^Mesh, point: [2]f32, exclude := []int{}) -> (convex_index: int, found: bool) {
-    for index_triangle, i in mesh.triangles {
+    for _, i in mesh.triangles {
         if point_in_triangle(point, mesh.vertex_triangles[i]){
             convex_index := mesh.triangle_to_convex[i]
             if slice.contains(exclude, convex_index) do return

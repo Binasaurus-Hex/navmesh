@@ -6,16 +6,12 @@ import "core:slice"
 import "core:math/linalg"
 import ba "core:container/bit_array"
 
-Polygon ::  [][2]f32
+Polygon  :: [][2]f32
 Triangle :: [3][2]f32
-Rect ::     [4]f32
-Circle :: struct {
-    centre: [2]f32,
-    radius: f32,
-}
+Line     :: [2][2]f32
 
 // intersection tests
-point_in_triangle :: proc(point: [2]f32, triangle: [3][2]f32) -> bool {
+point_in_triangle :: proc(point: [2]f32, triangle: Triangle) -> bool {
     x_y := triangle.y - triangle.x
     x_z := triangle.z - triangle.x
     x_p := point - triangle.x
@@ -28,7 +24,7 @@ point_in_triangle :: proc(point: [2]f32, triangle: [3][2]f32) -> bool {
     return w1 > 0 && w2 > 0 && w1 + w2 < 1
 }
 
-lines_intersect :: proc(a, b: [2][2]f32) -> bool #no_bounds_check {
+lines_intersect :: proc(a, b: Line) -> bool #no_bounds_check {
     cross :: proc "contextless" (line_a, line_b: [2][2]f32) -> bool #no_bounds_check {
         a_dir := line_a[1] - line_a[0]
         cross_a := linalg.cross(a_dir, line_b[0] - line_a[0]) < 0
@@ -38,7 +34,7 @@ lines_intersect :: proc(a, b: [2][2]f32) -> bool #no_bounds_check {
     return cross(a,b) && cross(b,a)
 }
 
-lines_intersection :: proc(a, b: [2][2]f32) -> (intersection: [2]f32, intersects: bool) {
+lines_intersection :: proc(a, b: Line) -> (intersection: [2]f32, intersects: bool) {
     d_a := a.y - a.x
     d_b := b.y - b.x
 
@@ -91,7 +87,6 @@ get_nearest_edge :: proc(points: [][2]f32, point: [2]f32) -> (distance: f32, edg
     for i in 0..<len(points){
         edge := get_edge(points, i)
 
-        //distance : f32 = 0
         edge_displacement := edge.y - edge.x
         point_displacement := point - edge.x
         edge_length := linalg.length(edge_displacement)
@@ -109,12 +104,12 @@ get_nearest_edge :: proc(points: [][2]f32, point: [2]f32) -> (distance: f32, edg
     return
 }
 
-get_nearest_polygon :: proc(polygons: [][][2]f32, point: [2]f32, exclude: []int = {}) -> (index: int){
+get_nearest_polygon :: proc(polygons: []Polygon, point: [2]f32, exclude: []int = {}) -> (index: int){
     distance := math.INF_F32
     index = -1
     for polygon, i in polygons {
         if slice.contains(exclude, i) do continue
-        current_distance, current_edge_index, current_point_on_edge := get_nearest_edge(polygon, point)
+        current_distance, _, _ := get_nearest_edge(polygon, point)
         if current_distance < distance {
             distance = current_distance
             index = i
@@ -123,7 +118,7 @@ get_nearest_polygon :: proc(polygons: [][][2]f32, point: [2]f32, exclude: []int 
     return
 }
 
-get_nearest_edge_polys :: proc(polygons: [][][2]f32, point: [2]f32, exclude: []int = {}) -> (distance: f32, edge_index: int, point_on_edge: [2]f32){
+get_nearest_edge_polys :: proc(polygons: []Polygon, point: [2]f32, exclude: []int = {}) -> (distance: f32, edge_index: int, point_on_edge: [2]f32){
     distance = math.INF_F32
     for polygon, i in polygons {
         if slice.contains(exclude, i) do continue
@@ -157,6 +152,7 @@ triangles_to_convex_polys :: proc(triangles: [][3]int, points: [][2]f32, max_edg
     convexes := make([dynamic][]int, allocator)
 
     convex_triangles: [dynamic][]int
+    convex_triangles.allocator = allocator
 
     for &a, i in triangles {
 
